@@ -22,7 +22,7 @@ router.get("/", adminAuth, async (request, response) => {
       .populate("items.product", "name")
       .sort({ createdAt: -1 });
     response.json(orders);
-  } catch (error) {
+  } catch {
     response.status(500).json({ message: "Не вдалося отримати замовлення" });
   }
 });

@@ -8,7 +8,7 @@ router.get("/", async (request, response) => {
   try {
     const products = await Product.find().sort({ category: 1, name: 1 });
     response.json(products);
-  } catch (error) {
+  } catch {
     response.status(500).json({ message: "Не вдалося отримати товари" });
   }
 });
@@ -35,7 +35,7 @@ router.put("/:id", adminAuth, async (request, response) => {
     return product
       ? response.json(product)
       : response.status(404).json({ message: "Товар не знайдено" });
-  } catch (error) {
+  } catch {
     return response.status(400).json({ message: "Не вдалося змінити товар" });
   }
 });
@@ -46,7 +46,7 @@ router.delete("/:id", adminAuth, async (request, response) => {
     return product
       ? response.json({ message: "Товар видалено" })
       : response.status(404).json({ message: "Товар не знайдено" });
-  } catch (error) {
+  } catch {
     return response.status(400).json({ message: "Не вдалося видалити товар" });
   }
 });
