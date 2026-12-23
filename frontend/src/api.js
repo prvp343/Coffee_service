@@ -12,7 +12,13 @@ async function request(path, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.message || 'Помилка сервера');
+    if (response.status === 401 && token && token === sessionStorage.getItem('adminToken')) {
+      window.dispatchEvent(new Event('adminSessionExpired'));
+    }
+
+    const error = new Error(data.message || 'Помилка сервера');
+    error.status = response.status;
+    throw error;
   }
 
   return data;

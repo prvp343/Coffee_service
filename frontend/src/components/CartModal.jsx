@@ -5,7 +5,9 @@ function getPickupDate(time) {
   const [hours, minutes] = time.split(':').map(Number);
   const date = new Date();
   date.setHours(hours, minutes, 0, 0);
-  if (date <= new Date()) date.setDate(date.getDate() + 1);
+  if (date <= new Date()) {
+    throw new Error('Виберіть майбутній час отримання на сьогодні.');
+  }
   return date.toISOString();
 }
 
@@ -22,14 +24,12 @@ export default function CartModal({ items, total, onChange, onClose, onSuccess }
 
     try {
       await api.createOrder({
-        customerName: name,
+        customerName: name.trim(),
         pickupTime: getPickupDate(time),
         items: items.map(({ product, quantity }) => ({
           product: product._id,
           quantity,
-          price: product.price,
         })),
-        totalPrice: total,
       });
       onSuccess();
     } catch (requestError) {
@@ -64,7 +64,7 @@ export default function CartModal({ items, total, onChange, onClose, onSuccess }
 
         <form onSubmit={submit}>
           <strong>Разом: {total.toFixed(2)} ₴</strong>
-          <label>Ім’я<input value={name} onChange={(event) => setName(event.target.value)} required /></label>
+          <label>Ім’я<input maxLength={100} value={name} onChange={(event) => setName(event.target.value)} required /></label>
           <label>Час отримання<input type="time" value={time} onChange={(event) => setTime(event.target.value)} required /></label>
           {error && <p className="error">{error}</p>}
           <button className="primary" disabled={!items.length || sending}>

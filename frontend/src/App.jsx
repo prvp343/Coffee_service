@@ -13,18 +13,43 @@ export default function App() {
     setIsAdmin(true);
   }
 
+  function clearSession() {
+    sessionStorage.removeItem('adminToken');
+    setIsAdmin(false);
+  }
+
   async function logout() {
     try {
       await api.logoutAdmin();
+    } catch (error) {
+      if (error.status !== 401) {
+        window.alert('Сервер не підтвердив вихід. Сесія може залишатися активною до завершення строку дії.');
+      }
     } finally {
-      sessionStorage.removeItem('adminToken');
-      setIsAdmin(false);
+      clearSession();
     }
   }
 
   useEffect(() => {
-    if (isAdmin) api.checkAdmin().catch(logout);
-  }, []);
+    if (!isAdmin) return;
+
+    let active = true;
+    let timer;
+
+    window.addEventListener('adminSessionExpired', clearSession);
+
+    api.checkAdmin().then(({ expiresInMs }) => {
+      if (active && expiresInMs > 0) timer = setTimeout(clearSession, expiresInMs);
+    }).catch(() => {
+      if (active) clearSession();
+    });
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener('adminSessionExpired', clearSession);
+    };
+  }, [isAdmin]);
 
   return (
     <Routes>
