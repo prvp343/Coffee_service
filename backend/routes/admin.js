@@ -1,18 +1,17 @@
 const express = require("express");
-const { adminAuth, createSession, deleteSession } = require("../auth/adminAuth");
+const { adminAuth, login, deleteSession } = require("../auth/adminAuth");
 
 const router = express.Router();
 
-router.post("/login", (request, response) => {
-  if (request.body.password !== process.env.ADMIN_PASSWORD) {
-    return response.status(401).json({ message: "Невірний пароль" });
-  }
-
-  response.json({ token: createSession() });
+router.use((request, response, next) => {
+  response.set("Cache-Control", "no-store");
+  next();
 });
 
+router.post("/login", login);
+
 router.get("/session", adminAuth, (request, response) => {
-  response.json({ authorized: true });
+  response.json({ authorized: true, expiresInMs: response.locals.expiresInMs });
 });
 
 router.post("/logout", adminAuth, (request, response) => {
