@@ -8,7 +8,6 @@ if (!process.env.ADMIN_PASSWORD?.trim()) {
 
 const express = require("express");
 const mongoose = require("mongoose");
-const cors = require("cors");
 const productsRouter = require("./routes/products");
 const ordersRouter = require("./routes/orders");
 const adminRouter = require("./routes/admin");
@@ -17,7 +16,25 @@ const app = express();
 const port = process.env.PORT || 5000;
 const frontendFolder = path.join(__dirname, "..", "frontend", "dist");
 
-app.use(cors());
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "img-src 'self' https: http:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+].join("; ");
+
+app.disable("x-powered-by");
+
+app.use((request, response, next) => {
+  response.set({
+    "Content-Security-Policy": contentSecurityPolicy,
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+  });
+  next();
+});
 
 app.use("/api", (request, response, next) => {
   const startTime = Date.now();
