@@ -40,7 +40,13 @@ export default function AdminPage({ onLogout }) {
 
   function openForm(product = null) {
     setEditingId(product?._id || null);
-    setForm(product || emptyForm);
+    setForm({
+      name: product?.name ?? '',
+      category: product?.category ?? '',
+      price: product?.price ?? '',
+      imageUrl: product?.imageUrl ?? '',
+      description: product?.description ?? '',
+    });
     document.getElementById('product-form')?.scrollIntoView({ behavior: 'smooth' });
   }
 
@@ -86,7 +92,7 @@ export default function AdminPage({ onLogout }) {
           <form onSubmit={submit}>
             <input name="name" placeholder="Назва" value={form.name} onChange={change} required />
             <input name="category" placeholder="Категорія" value={form.category} onChange={change} required />
-            <input name="price" type="number" min="0" placeholder="Ціна" value={form.price} onChange={change} required />
+            <input name="price" type="number" min="0" step="0.01" placeholder="Ціна" value={form.price} onChange={change} required />
             <input name="imageUrl" type="url" placeholder="Посилання на фото" value={form.imageUrl} onChange={change} />
             <input name="description" placeholder="Опис" value={form.description} onChange={change} />
             <button>{editingId ? 'Зберегти' : 'Додати товар'}</button>
