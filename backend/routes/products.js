@@ -42,16 +42,12 @@ function productError(response, error) {
     return response.status(400).json({ message: messages[field] || "Некоректні дані товару" });
   }
 
-  return response.status(500).json({ message: "Не вдалося зберегти товар" });
+  throw error;
 }
 
 router.get("/", async (request, response) => {
-  try {
-    const products = await Product.find().sort({ category: 1, name: 1 });
-    response.json(products);
-  } catch {
-    response.status(500).json({ message: "Не вдалося отримати товари" });
-  }
+  const products = await Product.find().sort({ category: 1, name: 1 });
+  response.json(products);
 });
 
 router.post("/", adminAuth, validateProduct, async (request, response) => {
@@ -84,14 +80,14 @@ router.put("/:id", adminAuth, validateProduct, async (request, response) => {
 });
 
 router.delete("/:id", adminAuth, async (request, response) => {
-  try {
-    const product = await Product.findByIdAndDelete(request.params.id);
-    return product
-      ? response.json({ message: "Товар видалено" })
-      : response.status(404).json({ message: "Товар не знайдено" });
-  } catch {
-    return response.status(400).json({ message: "Не вдалося видалити товар" });
+  if (!mongoose.isObjectIdOrHexString(request.params.id)) {
+    return response.status(400).json({ message: "Некоректний ідентифікатор товару" });
   }
+
+  const product = await Product.findByIdAndDelete(request.params.id);
+  return product
+    ? response.json({ message: "Товар видалено" })
+    : response.status(404).json({ message: "Товар не знайдено" });
 });
 
 module.exports = router;

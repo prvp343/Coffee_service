@@ -96,9 +96,7 @@ router.post("/", async (request, response) => {
       }
 
       if (!Product.isValidPrice(product.price)) {
-        return response.status(500).json({
-          message: "Некоректна ціна товару в меню"
-        });
+        throw new Error("Некоректна ціна товару в меню");
       }
 
       const unitKopiyky = Math.round(product.price * 100);
@@ -126,11 +124,7 @@ router.post("/", async (request, response) => {
 
     response.status(201).json(order);
   } catch (error) {
-    if (!(error instanceof mongoose.Error.ValidationError)) {
-      return response.status(500).json({
-        message: "Не вдалося створити замовлення"
-      });
-    }
+    if (!(error instanceof mongoose.Error.ValidationError)) throw error;
 
     const message = error.errors.customerName
       ? "Перевірте ім’я клієнта (до 100 символів)"
@@ -141,14 +135,10 @@ router.post("/", async (request, response) => {
 });
 
 router.get("/", adminAuth, async (request, response) => {
-  try {
-    const orders = await Order.find()
-      .populate("items.product", "name")
-      .sort({ createdAt: -1 });
-    response.json(orders);
-  } catch {
-    response.status(500).json({ message: "Не вдалося отримати замовлення" });
-  }
+  const orders = await Order.find()
+    .populate("items.product", "name")
+    .sort({ createdAt: -1 });
+  response.json(orders);
 });
 
 module.exports = router;

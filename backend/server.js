@@ -41,6 +41,10 @@ app.get("/api", (request, response) => {
   response.json({ message: "API працює" });
 });
 
+app.use("/api", (request, response) => {
+  response.status(404).json({ message: "Маршрут API не знайдено" });
+});
+
 app.use(express.static(frontendFolder));
 app.get(/.*/, (request, response) => {
   response.sendFile(path.join(frontendFolder, "index.html"));
@@ -49,9 +53,24 @@ app.get(/.*/, (request, response) => {
 app.use((error, request, response, next) => {
   if (response.headersSent) return next(new Error("Помилка відповіді"));
 
-  const status = error.status >= 400 && error.status < 500 ? error.status : 500;
-  const message = status === 500 ? "Помилка сервера" : "Некоректний запит";
-  response.status(status).json({ message });
+  if (error.type === "entity.parse.failed") {
+    return response.status(400).json({ message: "Некоректний формат JSON" });
+  }
+
+  const messages = {
+    400: "Некоректний запит",
+    401: "Потрібна авторизація",
+    403: "Доступ заборонено",
+    404: "Ресурс не знайдено",
+    413: "Завеликий розмір запиту",
+    415: "Непідтримуваний формат даних",
+    429: "Забагато запитів",
+    500: "Помилка сервера",
+  };
+
+  const status = error.status ?? error.statusCode;
+  const code = Number.isInteger(status) && Object.hasOwn(messages, status) ? status : 500;
+  response.status(code).json({ message: messages[code] });
 });
 
 async function startServer() {
