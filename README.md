@@ -60,6 +60,7 @@
 
 | Метод | Маршрут | Призначення |
 | --- | --- | --- |
+| GET | `/api/health` | Перевірити доступність MongoDB |
 | GET | `/api/products` | Отримати меню |
 | POST | `/api/orders` | Створити замовлення |
 | POST | `/api/products` | Додати товар |
@@ -88,8 +89,13 @@ docker compose up --build
 | --- | --- |
 | Запустити у фоні | `docker compose up --build -d --wait` |
 | Перевірити стан | `docker compose ps` |
+| Переглянути JSON-логи | `docker compose logs --no-log-prefix -f app` |
 | Зупинити контейнери | `docker compose stop` |
 | Запустити після зупинки | `docker compose start` |
+
+Команда `curl -i http://127.0.0.1:5000/api/health` повертає HTTP 200 після успішного
+`ping` до MongoDB або HTTP 503 у разі помилки чи перевищення тайм-ауту у 2 секунди.
+Compose перевіряє той самий маршрут.
 
 Щоб змінити порт на хості, задайте `NOMA_PORT=5050` у кореневому `.env` перед запуском.
 
