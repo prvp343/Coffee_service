@@ -20,8 +20,10 @@ services:
         - --input-type=module
         - -e
         - |
-          const response = await fetch('http://127.0.0.1:5000/api');
-          if (!response.ok || !(await response.json()).message) process.exit(1);
+          const response = await fetch('http://127.0.0.1:5000/api/health', {
+            signal: AbortSignal.timeout(4000)
+          });
+          if (response.status !== 200) process.exit(1);
       interval: 15s
       timeout: 5s
       retries: 3

@@ -1,8 +1,9 @@
 const path = require("path");
-require("dotenv").config({ path: path.join(__dirname, ".env") });
+const { once } = require("node:events");
+require("dotenv").config({ path: path.join(__dirname, ".env"), quiet: true });
 
 if (!process.env.ADMIN_PASSWORD?.trim()) {
-  console.error("Для запуску сервера задайте ADMIN_PASSWORD");
+  logError("Для запуску сервера задайте ADMIN_PASSWORD");
   process.exit(1);
 }
 
@@ -25,37 +26,82 @@ const contentSecurityPolicy = [
   "form-action 'self'",
 ].join("; ");
 
+// Зберігаємо лише місця викликів у коді застосунку.
+function safeStack(stack) {
+  const frames = [];
+  for (const line of String(stack || "").split("\n").slice(1)) {
+    if (!line.startsWith("    at ")) continue;
+    const location = line.split(__dirname + path.sep)[1]?.replaceAll("\\", "/");
+    const match = location?.match(/^((?:server|(?:routes|models|auth)\/\w+)\.js:\d+:\d+)\)?$/);
+    if (match) frames.push("at " + match[1]);
+  }
+  return frames.join("\n");
+}
+
+function logError(message, error) {
+  const stack = safeStack(error?.stack) || safeStack(new Error().stack);
+  console.error(JSON.stringify({ level: "ERROR", timestamp: new Date().toISOString(), message, stack }));
+}
+
 app.disable("x-powered-by");
 
 app.use((request, response, next) => {
+  const startTime = performance.now();
   response.set({
     "Content-Security-Policy": contentSecurityPolicy,
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
   });
-  next();
-});
-
-app.use("/api", (request, response, next) => {
-  const startTime = Date.now();
 
   response.on("finish", () => {
-    const duration = Date.now() - startTime;
-    const route = typeof request.route?.path === "string" ? request.route.path : "";
-    const endpoint = request.baseUrl ? request.baseUrl + route : "/api";
-    console.log(`${request.method} ${endpoint} -> ${response.statusCode} (${duration} мс)`);
+    const route = request.route?.path;
+    const prefix = response.locals.routePrefix || "";
+    let endpoint = request.path.startsWith("/api") ? "/api/*" : "/*";
+
+    if (typeof route === "string") endpoint = prefix + (route === "/" ? "" : route);
+    else if (request.path === "/" || request.path === "/admin") endpoint = request.path;
+
+    console.log(JSON.stringify({
+      level: "INFO",
+      timestamp: new Date().toISOString(),
+      method: request.method,
+      route: endpoint,
+      ip: request.ip,
+      status: response.statusCode,
+      durationMs: Number((performance.now() - startTime).toFixed(2)),
+    }));
   });
 
   next();
 });
 
+function rememberRoute(request, response, next) {
+  response.locals.routePrefix = request.baseUrl;
+  next();
+}
+
 app.use(express.json());
-app.use("/api/admin", adminRouter);
-app.use("/api/products", productsRouter);
-app.use("/api/orders", ordersRouter);
+app.use("/api/admin", rememberRoute, adminRouter);
+app.use("/api/products", rememberRoute, productsRouter);
+app.use("/api/orders", rememberRoute, ordersRouter);
 
 app.get("/api", (request, response) => {
   response.json({ message: "API працює" });
+});
+
+app.get("/api/health", async (request, response) => {
+  response.set("Cache-Control", "no-store");
+
+  try {
+    const signal = AbortSignal.timeout(2000);
+    const result = await mongoose.connection.db.command({ ping: 1 }, { signal });
+
+    if (result.ok !== 1) throw new Error();
+    response.json({ status: "ok" });
+  } catch (error) {
+    logError("MongoDB недоступна", error);
+    response.status(503).json({ status: "unavailable" });
+  }
 });
 
 app.use("/api", (request, response) => {
@@ -68,7 +114,11 @@ app.get(/.*/, (request, response) => {
 });
 
 app.use((error, request, response, next) => {
-  if (response.headersSent) return next(new Error("Помилка відповіді"));
+  if (response.headersSent) {
+    logError("Помилка відповіді", error);
+    response.destroy();
+    return next();
+  }
 
   if (error.type === "entity.parse.failed") {
     return response.status(400).json({ message: "Некоректний формат JSON" });
@@ -87,19 +137,22 @@ app.use((error, request, response, next) => {
 
   const status = error.status ?? error.statusCode;
   const code = Number.isInteger(status) && Object.hasOwn(messages, status) ? status : 500;
+  if (code === 500) logError(messages[code], error);
   response.status(code).json({ message: messages[code] });
 });
 
 async function startServer() {
   try {
     await mongoose.connect(process.env.MONGO_URI);
-    console.log("MongoDB підключено");
-
-    app.listen(port, () => {
-      console.log(`Сервер працює: http://localhost:${port}`);
-    });
-  } catch {
-    console.error("Помилка підключення до MongoDB");
+    await once(app.listen(port), "listening");
+    const timestamp = new Date().toISOString();
+    console.log(JSON.stringify({ level: "INFO", timestamp, message: "Сервер працює" }));
+  } catch (error) {
+    const message = mongoose.connection.readyState === 1
+      ? "Не вдалося запустити сервер"
+      : "Помилка підключення до MongoDB";
+    logError(message, error);
+    process.exit(1);
   }
 }
 
