@@ -19,6 +19,8 @@ const frontendFolder = path.join(__dirname, "..", "frontend", "dist");
 
 const contentSecurityPolicy = [
   "default-src 'self'",
+  "style-src 'self' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' https: http:",
   "object-src 'none'",
   "base-uri 'none'",
