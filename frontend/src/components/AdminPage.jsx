@@ -13,6 +13,7 @@ const emptyForm = {
 export default function AdminPage({ onLogout }) {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [statusUpdate, setStatusUpdate] = useState({});
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [message, setMessage] = useState('');
@@ -62,6 +63,20 @@ export default function AdminPage({ onLogout }) {
     }
   }
 
+  async function changeStatus(id, status) {
+    setStatusUpdate({ saving: true });
+
+    try {
+      const updated = await api.updateOrderStatus(id, status);
+      setOrders((current) => current.map((order) =>
+        order._id === id ? { ...order, status: updated.status } : order
+      ));
+      setStatusUpdate({});
+    } catch (error) {
+      setStatusUpdate({ error: error.message });
+    }
+  }
+
   async function submit(event) {
     event.preventDefault();
     setMessage('');
@@ -85,7 +100,7 @@ export default function AdminPage({ onLogout }) {
       <Header onLogout={onLogout} />
       <main className="admin container">
         <h1>Панель адміністратора</h1>
-        <p className="muted">Керування меню та перегляд замовлень</p>
+        <p className="muted">Керування меню та замовленнями</p>
 
         <section id="product-form">
           <h2>{editingId ? 'Змінити товар' : 'Новий товар'}</h2>
@@ -126,10 +141,13 @@ export default function AdminPage({ onLogout }) {
 
         <section>
           <h2>Замовлення ({orders.length})</h2>
-          <div>
+          {statusUpdate.error && (
+            <p className="error" role="alert">{statusUpdate.error}</p>
+          )}
+          <div className="orders-table">
             <table>
               <thead>
-                <tr><th>Клієнт</th><th>Час</th><th>Товари</th><th>Сума</th></tr>
+                <tr><th>Клієнт</th><th>Час</th><th>Товари</th><th>Сума</th><th>Статус</th></tr>
               </thead>
               <tbody>
                 {orders.map((order) => (
@@ -138,6 +156,19 @@ export default function AdminPage({ onLogout }) {
                     <td>{new Date(order.pickupTime).toLocaleString('uk-UA')}</td>
                     <td>{order.items.map((item) => `${item.product?.name || 'Товар'} × ${item.quantity}`).join(', ')}</td>
                     <td>{Number(order.totalPrice).toFixed(2)} ₴</td>
+                    <td>
+                      <select
+                        aria-label={`Статус замовлення — ${order.customerName}`}
+                        value={order.status ?? 'pending'}
+                        disabled={statusUpdate.saving}
+                        onChange={(event) => changeStatus(order._id, event.target.value)}
+                      >
+                        <option value="pending">Нове</option>
+                        <option value="preparing">Готується</option>
+                        <option value="completed">Виконано</option>
+                        <option value="cancelled">Скасовано</option>
+                      </select>
+                    </td>
                   </tr>
                 ))}
               </tbody>

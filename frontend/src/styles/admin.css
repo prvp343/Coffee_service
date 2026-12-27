@@ -54,9 +54,13 @@
   background: #eee;
 }
 
-.admin button {
+.orders-table {
+  overflow-x: auto;
+}
+
+.admin button,
+.orders-table select {
   padding: 7px 12px;
   background: #eee;
   border: 1px solid #999;
-  cursor: pointer;
 }

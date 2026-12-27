@@ -13,15 +13,18 @@
 }
 
 button,
+select,
 input {
   font: inherit;
 }
 
 button,
+select,
 a {
   cursor: pointer;
 }
 
+select,
 a {
   color: inherit;
   text-decoration: none;
