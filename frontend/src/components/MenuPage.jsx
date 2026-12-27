@@ -8,34 +8,35 @@ export default function MenuPage() {
   const [cart, setCart] = useState([]);
   const [category, setCategory] = useState('Усі');
   const [cartOpen, setCartOpen] = useState(false);
-  const [message, setMessage] = useState('Завантаження меню...');
+  const [menuState, setMenuState] = useState('loading');
 
-  useEffect(() => {
-    api.getProducts()
-      .then((data) => {
-        setProducts(data);
-        setMessage('');
-      })
-      .catch(() => setMessage('Не вдалося завантажити меню.'));
-  }, []);
-
-  function addToCart(product) {
-    setCart((current) => {
-      const saved = current.find((item) => item.product._id === product._id);
-      return saved
-        ? current.map((item) => item.product._id === product._id
-          ? { ...item, quantity: item.quantity + 1 }
-          : item)
-        : [...current, { product, quantity: 1 }];
-    });
+  async function loadMenu() {
+    setMenuState('loading');
+    try {
+      const data = await api.getProducts();
+      setProducts(data);
+      setMenuState(data.length ? 'ready' : 'empty');
+    } catch {
+      setMenuState('error');
+    }
   }
 
-  function changeQuantity(id, amount) {
-    setCart((current) => current
-      .map((item) => item.product._id === id
+  useEffect(() => {
+    loadMenu();
+  }, []);
+
+  function changeQuantity(product, amount) {
+    setMenuState('ready');
+    setCart((current) => {
+      if (!current.some((item) => item.product._id === product._id)) {
+        return amount > 0 ? [...current, { product, quantity: amount }] : current;
+      }
+
+      return current.map((item) => item.product._id === product._id
         ? { ...item, quantity: item.quantity + amount }
-        : item)
-      .filter((item) => item.quantity > 0));
+        : item
+      ).filter((item) => item.quantity > 0);
+    });
   }
 
   const categories = ['Усі', ...new Set(products.map((product) => product.category))];
@@ -56,27 +57,34 @@ export default function MenuPage() {
       </section>
 
       <main className="container">
-        <div className="categories">
-          {categories.map((item) => (
-            <button className={item === category ? 'active' : ''} onClick={() => setCategory(item)} key={item}>
-              {item}
-            </button>
-          ))}
-        </div>
+        {products.length > 0 && (
+          <div className="categories">
+            {categories.map((item) => (
+              <button key={item} aria-pressed={item === category} onClick={() => setCategory(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
+        )}
 
-        {message && <p className="message">{message}</p>}
+        {menuState === 'loading' && <p className="message" role="status">Завантаження меню...</p>}
+        {menuState === 'empty' && <p className="message" role="status">Меню поки порожнє.</p>}
+        {menuState === 'error' && <p className="error" role="alert">Не вдалося завантажити меню.</p>}
+        {menuState === 'success' && <p className="message" role="status">Замовлення успішно оформлено!</p>}
+        {(menuState === 'error' || menuState === 'empty') && (
+          <button className="primary retry" onClick={loadMenu}>Оновити меню</button>
+        )}
         <div className="product-grid">
           {visibleProducts.map((product) => (
             <article className="product" key={product._id}>
-              {product.imageUrl
-                ? <img src={product.imageUrl} alt={product.name} />
-                : <div className="placeholder">☕</div>}
+              <img src={product.imageUrl || '/noma-logo.jpg'} alt="" loading="lazy" />
               <div>
                 <h2>{product.name}</h2>
                 {product.description && <p>{product.description}</p>}
                 <strong>{Number(product.price).toFixed(2)} ₴</strong>
               </div>
-              <button className="add" onClick={() => addToCart(product)}>+</button>
+              <button className="add" aria-label={`Додати до кошика: ${product.name}`}
+                onClick={() => changeQuantity(product, 1)}>+</button>
             </article>
           ))}
         </div>
@@ -91,7 +99,7 @@ export default function MenuPage() {
           onSuccess={() => {
             setCart([]);
             setCartOpen(false);
-            setMessage('Замовлення успішно оформлено!');
+            setMenuState('success');
           }}
         />
       )}

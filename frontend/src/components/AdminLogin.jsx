@@ -23,10 +23,12 @@ export default function AdminLogin({ onLogin }) {
       <form className="login-form" onSubmit={submit}>
         <Link to="/">← Назад</Link>
         <h1>Вхід адміністратора</h1>
-        <input type="password" placeholder="Пароль" value={password}
-          onChange={(event) => setPassword(event.target.value)} required />
-        {error && <p className="error">{error}</p>}
-        <button>Увійти</button>
+        <label>Пароль
+          <input type="password" autoComplete="current-password" value={password}
+            onChange={(event) => setPassword(event.target.value)} required />
+        </label>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button className="primary">Увійти</button>
       </form>
     </main>
   );
