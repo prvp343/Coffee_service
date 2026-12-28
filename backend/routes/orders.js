@@ -9,6 +9,7 @@ const router = express.Router();
 // Попередні версії клієнта передають ціни, але сервер обчислює їх сам.
 const orderFields = ["customerName", "pickupTime", "items", "totalPrice"];
 const itemFields = ["product", "quantity", "price"];
+const orderStatuses = Order.schema.path("status").enumValues;
 
 function hasOnlyFields(value, fields) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -139,6 +140,27 @@ router.get("/", adminAuth, async (request, response) => {
     .populate("items.product", "name")
     .sort({ createdAt: -1 });
   response.json(orders);
+});
+
+router.patch("/:id/status", adminAuth, async (request, response) => {
+  if (!mongoose.isObjectIdOrHexString(request.params.id)) {
+    return response.status(400).json({ message: "Некоректний ідентифікатор замовлення" });
+  }
+
+  const status = request.body?.status;
+  if (!hasOnlyFields(request.body, ["status"]) || !orderStatuses.includes(status)) {
+    return response.status(400).json({ message: "Некоректний статус замовлення" });
+  }
+
+  const order = await Order.findByIdAndUpdate(
+    request.params.id,
+    { $set: { status } },
+    { returnDocument: "after", runValidators: true }
+  );
+
+  return order
+    ? response.json({ _id: order._id, status: order.status })
+    : response.status(404).json({ message: "Замовлення не знайдено" });
 });
 
 module.exports = router;

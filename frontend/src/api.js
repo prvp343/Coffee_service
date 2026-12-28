@@ -45,6 +45,10 @@ export const api = {
   
   deleteProduct: (id) => request(`/products/${id}`, { method: 'DELETE' }),
   getOrders: () => request('/orders'),
+  updateOrderStatus: (id, status) => request(`/orders/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  }),
   createOrder: (order) => request('/orders', {
     method: 'POST',
     body: JSON.stringify(order),

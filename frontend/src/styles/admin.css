@@ -1,62 +1,130 @@
 .login-page {
-  min-height: 100vh;
+  min-height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: 16px;
 }
 
 .login-form {
-  width: min(100%, 360px);
-  display: grid;
-  gap: 14px;
-  padding: 24px;
-  background: white;
-  border: 1px solid var(--border);
+  width: min(100%, 400px);
+  padding: 26px;
 }
 
-.login-form h1 {
-  margin: 0;
-  font-size: 24px;
+.login-form h1, .admin h1 {
+  font-size: clamp(24px, 4vw, 32px);
+  line-height: 1.25;
 }
 
-.login-form button {
-  padding: 10px;
-  color: white;
-  background: var(--green);
-  border: 0;
+.admin {
+  padding-block: 28px;
 }
 
 .admin section {
-  margin-bottom: 28px;
+  margin-top: 20px;
+}
+
+.admin h2 {
+  margin-bottom: 16px;
+  font-size: 21px;
 }
 
 .admin form {
-  display: grid;
-  gap: 8px;
-  padding: 16px;
-  background: white;
-  border: 1px solid #ccc;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
 }
 
 .admin table {
   width: 100%;
-  background: white;
   border-collapse: collapse;
+  text-align: left;
 }
 
-.admin th,
-.admin td {
-  padding: 8px;
-  border: 1px solid #ccc;
+.admin th, .admin td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
 }
 
 .admin th {
-  background: #eee;
+  color: var(--muted);
+  background: #f8f6f1;
+  white-space: nowrap;
+  font-size: 14px;
 }
 
-.admin button {
-  padding: 7px 12px;
-  background: #eee;
-  border: 1px solid #999;
-  cursor: pointer;
+.orders-table th:first-child, .products-table th:nth-child(2) {
+  width: 18%;
+}
+
+.amount, .product-actions {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.orders-table td:nth-child(2) {
+  overflow-wrap: normal;
+}
+
+.admin select {
+  border: 0;
+}
+
+.orders-table option {
+  background: white;
+  color: var(--dark);
+}
+
+.pending {
+  background: #edf0f3;
+  color: #415160;
+}
+
+.preparing {
+  background: #fff1d2;
+  color: #834800;
+}
+
+@media (max-width: 740px) {
+  .admin form, .admin tbody, .admin tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin table {
+    display: block;
+  }
+
+  .admin thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .admin tr {
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .admin td {
+    border: 0;
+    padding: 5px 0;
+  }
+
+  .admin td[data-label] {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .admin td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .product-actions button {
+    flex: 1;
+  }
 }

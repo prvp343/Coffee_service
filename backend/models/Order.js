@@ -32,7 +32,12 @@ const orderSchema = new mongoose.Schema(
         message: "Час отримання має бути в майбутньому",
       },
     },
-    status: { type: String, default: "pending" },
+    status: {
+      type: String,
+      enum: ["pending", "preparing", "completed", "cancelled"],
+      default: "pending",
+      required: true,
+    },
   },
   { timestamps: true },
 );

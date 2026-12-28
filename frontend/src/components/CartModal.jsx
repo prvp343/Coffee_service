@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../api';
 
 function getPickupDate(time) {
@@ -16,6 +16,13 @@ export default function CartModal({ items, total, onChange, onClose, onSuccess }
   const [time, setTime] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const dialog = useRef(null);
+
+  useLayoutEffect(() => {
+    const cart = dialog.current;
+    cart.showModal();
+    return () => cart.close();
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -40,11 +47,14 @@ export default function CartModal({ items, total, onChange, onClose, onSuccess }
   }
 
   return (
-    <div className="overlay" onMouseDown={onClose}>
-      <aside className="cart" onMouseDown={(event) => event.stopPropagation()}>
+    <dialog ref={dialog} className="cart" aria-labelledby="cart-title" onCancel={onClose}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}>
+      <div>
         <div className="cart-title">
-          <h2>Ваше замовлення</h2>
-          <button onClick={onClose}>×</button>
+          <h2 id="cart-title">Ваш кошик</h2>
+          <button aria-label="Закрити кошик" onClick={onClose}>×</button>
         </div>
 
         {!items.length && <p className="muted">Кошик порожній.</p>}
@@ -55,23 +65,25 @@ export default function CartModal({ items, total, onChange, onClose, onSuccess }
               <small>{Number(product.price).toFixed(2)} ₴ за шт.</small>
             </span>
             <div className="quantity">
-              <button onClick={() => onChange(product._id, -1)}>−</button>
+              <button aria-label={`${quantity === 1 ? 'Видалити з кошика' : 'Зменшити кількість'}: ${product.name}`}
+                onClick={() => onChange(product, -1)}>−</button>
               <b>{quantity}</b>
-              <button onClick={() => onChange(product._id, 1)}>+</button>
+              <button aria-label={`Збільшити кількість: ${product.name}`}
+                onClick={() => onChange(product, 1)}>+</button>
             </div>
           </div>
         ))}
 
         <form onSubmit={submit}>
-          <strong>Разом: {total.toFixed(2)} ₴</strong>
+          <strong aria-live="polite">Разом: {total.toFixed(2)} ₴</strong>
           <label>Ім’я<input maxLength={100} value={name} onChange={(event) => setName(event.target.value)} required /></label>
           <label>Час отримання<input type="time" value={time} onChange={(event) => setTime(event.target.value)} required /></label>
-          {error && <p className="error">{error}</p>}
+          {error && <p className="error" role="alert">{error}</p>}
           <button className="primary" disabled={!items.length || sending}>
             {sending ? 'Надсилання...' : 'Оформити замовлення'}
           </button>
         </form>
-      </aside>
-    </div>
+      </div>
+    </dialog>
   );
 }
